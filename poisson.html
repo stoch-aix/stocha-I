@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poisson-Grenzwertsatz – interaktiv</title>
+<style>
+  :root{
+    --bin:#2563eb; --poi:#ea580c; --sim:#111827;
+    --bg:#f6f6f3; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --soft:#f3f4f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.5;font-size:15px}
+  header,main{max-width:1320px;margin:0 auto;padding:0 28px}
+  header{padding-top:26px}
+  h1{margin:0 0 4px;font-size:1.65rem;letter-spacing:-.01em}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  h3{font-size:.95rem;margin:16px 0 8px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .theorem{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bin);
+           padding:12px 16px;border-radius:8px}
+  .theorem p{margin:4px 0}
+  .binom{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.8em;
+         border-left:1px solid currentColor;border-right:1px solid currentColor;border-radius:6px;padding:0 4px;margin:0 2px;text-align:center}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}
+  .tab{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:999px;cursor:pointer;
+       font:inherit;color:var(--ink)}
+  .tab:hover{border-color:#9ca3af}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .story{margin:0 0 8px}
+  .context{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:.9rem;color:#374151;
+           display:grid;grid-template-columns:minmax(0,1fr);gap:2px;overflow-x:auto}
+  .context > div:not(.lab){margin-bottom:6px}
+  .context .lab{font-weight:650;color:var(--ink)}
+  .context .res{grid-column:2}
+  .context input{width:90px;font:inherit;padding:2px 5px;border:1px solid var(--line);border-radius:5px}
+  .context .small{grid-column:1 / -1;font-size:.8rem;color:var(--muted)}
+  .ctrl{margin:12px 0}
+  .ctrl label{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;color:#374151}
+  .ctrl .row{display:flex;gap:10px;align-items:center;margin-top:4px}
+  .ctrl input[type=range]{flex:1;accent-color:var(--ink)}
+  .ctrl input[type=number]{width:118px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+  .check{display:flex;align-items:center;gap:8px;font-size:.9rem;margin:8px 0}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button.b{font:inherit;font-size:.9rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);
+           background:var(--card);cursor:pointer;color:var(--ink)}
+  button.b:hover{border-color:#9ca3af}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .note{font-size:.82rem;color:#b45309;min-height:1em;margin-top:6px}
+  .q{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.92rem}
+  .q select,.q input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+  .q input{width:70px}
+  .res{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-top:10px;font-size:.92rem}
+  .res .v{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .stat{background:var(--soft);border-radius:8px;padding:6px 10px;min-width:120px}
+  .stat .l{font-size:.75rem;color:var(--muted)}
+  .stat .v{font-weight:650;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:#374151;margin:2px 0 6px}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+  .ln{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:4px;margin-right:5px}
+  svg{width:100%;height:auto;display:block}
+  svg text{font-family:inherit;font-size:12px;fill:#4b5563}
+  .chartwrap{position:relative}
+  #tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:.8rem;padding:6px 9px;
+       border-radius:6px;white-space:nowrap;display:none;z-index:5;line-height:1.4}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+  td:first-child,th:first-child{text-align:left}
+  .scroll{max-height:340px;overflow:auto}
+  .two{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .formula{font-size:.95rem;background:var(--soft);padding:8px 10px;border-radius:8px;overflow-x:auto}
+  .muted{color:var(--muted)}
+  footer{max-width:1320px;margin:0 auto;padding:10px 28px 30px;color:var(--muted);font-size:.82rem}
+  sup,sub{line-height:0}
+  math{font-size:1.12em;math-style:normal}
+  .formula math[display=block]{font-size:1.22em;margin:6px 0}
+  mtd{math-style:normal;padding:5px 2px}
+  #factorBody td{padding-top:7px;padding-bottom:7px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Poisson-Grenzwertsatz</h1>
+  <p class="sub">Gesetz der seltenen Ereignisse – interaktiv an drei Anwendungsbeispielen</p>
+  <div class="theorem">
+    <p><b>Satz.</b> Sei X<sub>n</sub> ~ B(n, p<sub>n</sub>) binomialverteilt mit n·p<sub>n</sub> → λ &gt; 0 für n → ∞. Dann gilt für jedes k ∈ ℕ<sub>0</sub>:</p>
+    <p style="text-align:center">P(X<sub>n</sub> = k) = <span class="binom"><span>n</span><span>k</span></span>
+      p<sub>n</sub><sup>k</sup>(1 − p<sub>n</sub>)<sup>n−k</sup> &nbsp;⟶&nbsp; e<sup>−λ</sup>·λ<sup>k</sup>/k! &nbsp;(Poisson-Verteilung Poi(λ)).</p>
+    <p class="muted" style="font-size:.88rem">Quantitativ (Barbour–Hall bzw. Le Cam): Totalvariationsabstand
+      d<sub>TV</sub>(B(n,p), Poi(np)) ≤ (1 − e<sup>−λ</sup>)·p ≤ n·p². Bei festem λ = np fällt der Fehler also wie 1/n.</p>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<main>
+  <div class="grid">
+    <!-- linke Spalte: Steuerung -->
+    <div class="col">
+      <div class="card">
+        <h2 id="exTitle"></h2>
+        <p class="story" id="story"></p>
+        <div class="context" id="context"></div>
+
+        <div class="ctrl">
+          <label><span>n = <span id="nName"></span></span></label>
+          <div class="row">
+            <input type="range" id="nSlider" min="0" max="6" step="0.005">
+            <input type="number" id="nInput" min="1" max="1000000" step="1">
+          </div>
+        </div>
+        <div class="ctrl">
+          <label><span>p = <span id="pName"></span></span></label>
+          <div class="row">
+            <input type="range" id="pSlider" min="-7" max="-0.0044" step="0.005">
+            <input type="number" id="pInput" min="0.0000001" max="0.99" step="any">
+          </div>
+        </div>
+        <div class="ctrl">
+          <label><span>λ = n·p (Erwartungswert)</span></label>
+          <div class="row">
+            <input type="range" id="lSlider" min="0.05" max="40" step="0.05">
+            <input type="number" id="lInput" min="0.0001" max="40" step="any">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="lock" checked> λ = n·p festhalten (Grenzübergang n → ∞, p = λ/n)</label>
+        <div class="btns">
+          <button class="b primary" id="animBtn">▶ Animation n → ∞</button>
+          <button class="b" id="resetBtn">Beispielwerte</button>
+          <span id="extraBtn"></span>
+        </div>
+        <div class="note" id="note"></div>
+      </div>
+
+      <div class="card">
+        <h2>Anwendungsfrage</h2>
+        <div class="q">
+          <span>P(X</span>
+          <select id="rel">
+            <option value="=">=</option>
+            <option value="<=">≤</option>
+            <option value=">=">≥</option>
+          </select>
+          <input type="number" id="kInput" min="0" max="200" step="1">
+          <span>)</span>
+        </div>
+        <div class="hint" id="qText"></div>
+        <div class="res">
+          <span>exakt (Binomial)</span><span class="v" id="qBin" style="color:var(--bin)"></span>
+          <span>Näherung (Poisson)</span><span class="v" id="qPoi" style="color:var(--poi)"></span>
+          <span>absoluter Fehler</span><span class="v" id="qAbs"></span>
+          <span>relativer Fehler</span><span class="v" id="qRel"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Simulation</h2>
+        <p class="hint" style="margin-top:0">Das Experiment wird N-mal wirklich durchgeführt: n unabhängige Bernoulli-Versuche mit Erfolgswahrscheinlichkeit p (effizient über geometrische Wartezeiten). Die relativen Häufigkeiten erscheinen als schwarze Punkte im Diagramm.</p>
+        <div class="q">
+          <span>N =</span>
+          <select id="simN">
+            <option>100</option><option selected>1000</option><option>10000</option><option>100000</option>
+          </select>
+          <button class="b" id="simBtn">Simulieren</button>
+          <button class="b" id="simClear">Löschen</button>
+        </div>
+        <div class="hint" id="simInfo"></div>
+      </div>
+    </div>
+
+    <!-- rechte Spalte: Grafiken -->
+    <div class="col">
+      <div class="card">
+        <h2>Verteilung von X: Binomial vs. Poisson</h2>
+        <div class="stats" id="stats"></div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--bin)"></span>B(n, p) – exakt</span>
+          <span><span class="sw" style="background:var(--poi)"></span>Poi(λ) – Grenzverteilung</span>
+          <span id="simLegend" style="display:none"><span class="sw" style="background:var(--sim);border-radius:50%"></span>Simulation (rel. Häufigkeit)</span>
+        </div>
+        <div class="chartwrap" id="pmfWrap"><div id="tip"></div><div id="pmfChart"></div></div>
+      </div>
+
+      <div class="two">
+        <div class="card">
+          <h2>Warum gilt das? Zerlegung für k = <span id="kF"></span></h2>
+          <div class="formula">
+            <p style="margin:0 0 4px">Mit p = λ/n gilt:</p>
+            <math display="block">
+              <mtable>
+                <mtr>
+                  <mtd style="text-align:right"><mi>P</mi><mo stretchy="false">(</mo><mi>X</mi><mo>=</mo><mi>k</mi><mo stretchy="false">)</mo></mtd>
+                  <mtd style="text-align:left"><mo>=</mo>
+                    <mrow><mo>(</mo><mfrac linethickness="0"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow>
+                    <msup><mrow><mo>(</mo><mfrac><mi>λ</mi><mi>n</mi></mfrac><mo>)</mo></mrow><mi>k</mi></msup>
+                    <msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mi>λ</mi><mi>n</mi></mfrac><mo>)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></msup>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd></mtd>
+                  <mtd style="text-align:left"><mo>=</mo>
+                    <mfrac><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>⋯</mo><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msup><mi>n</mi><mi>k</mi></msup></mfrac>
+                    <mo>·</mo>
+                    <mfrac><msup><mi>λ</mi><mi>k</mi></msup><mrow><mi>k</mi><mo>!</mo></mrow></mfrac>
+                    <mo>·</mo>
+                    <msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mi>λ</mi><mi>n</mi></mfrac><mo>)</mo></mrow><mi>n</mi></msup>
+                    <mo>·</mo>
+                    <msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mi>λ</mi><mi>n</mi></mfrac><mo>)</mo></mrow><mrow><mo>−</mo><mi>k</mi></mrow></msup>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd></mtd>
+                  <mtd style="text-align:left">
+                    <munder><mo>⟶</mo><mrow><mi>n</mi><mo>→</mo><mi>∞</mi></mrow></munder>
+                    <mn>1</mn><mo>·</mo>
+                    <mfrac><msup><mi>λ</mi><mi>k</mi></msup><mrow><mi>k</mi><mo>!</mo></mrow></mfrac>
+                    <mo>·</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>λ</mi></mrow></msup><mo>·</mo><mn>1</mn>
+                    <mo>=</mo>
+                    <msup><mi>e</mi><mrow><mo>−</mo><mi>λ</mi></mrow></msup>
+                    <mfrac><msup><mi>λ</mi><mi>k</mi></msup><mrow><mi>k</mi><mo>!</mo></mrow></mfrac>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </math>
+          </div>
+          <table style="margin-top:10px">
+            <thead><tr><th>Faktor</th><th>Wert bei aktuellem n</th><th>Grenzwert n → ∞</th></tr></thead>
+            <tbody id="factorBody"></tbody>
+          </table>
+          <p class="hint">Mit p = λ/n wird der Binomialkoeffizient zu einem Produkt, dessen erster und letzter Faktor gegen 1 streben, während (1 − λ/n)<sup>n</sup> → e<sup>−λ</sup>. Übrig bleibt die Poisson-Wahrscheinlichkeit.</p>
+        </div>
+        <div class="card">
+          <h2>Wertetabelle</h2>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>k</th><th>B(n,p)</th><th>Poi(λ)</th><th>Differenz</th><th id="simTh" style="display:none">Simulation</th></tr></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>Alle Werte werden direkt im Browser berechnet (Binomial- und Poisson-Wahrscheinlichkeiten über logarithmische Rekursion, daher stabil bis n = 10<sup>6</sup>).</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const N_MAX = 1e6, P_MIN = 1e-7, P_MAX = 0.99, LAM_MAX = 40;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+/* ---------- Zahlformatierung (deutsch) ---------- */
+function fmt(x, d = 4, html = true) {
+  if (!isFinite(x)) return "–";
+  if (x === 0) return "0";
+  const a = Math.abs(x);
+  if (a < 1e-4 || a >= 1e7) {
+    const [m, e] = x.toExponential(d - 1).split("e");
+    const mm = m.replace(".", ",");
+    return html ? `${mm}·10<sup>${+e}</sup>` : `${mm}e${+e}`;
+  }
+  return x.toLocaleString("de-DE", { maximumSignificantDigits: d });
+}
+const plain = (x, d = 4) => (+x.toPrecision(d)).toLocaleString("de-DE", { useGrouping: false, maximumSignificantDigits: d });
+const fmtInt = x => Math.round(x).toLocaleString("de-DE");
+function fmtPct(x, d = 3) { return (x * 100).toLocaleString("de-DE", { maximumSignificantDigits: d }) + " %"; }
+
+/* ---------- Beispiele ---------- */
+const EX = [
+  {
+    title: "Qualitätskontrolle",
+    story: "Ein Zulieferer liefert <b>n</b> Bauteile. Jedes Teil ist – unabhängig von den anderen – mit Wahrscheinlichkeit <b>p</b> defekt. " +
+           "<i>X</i> = Anzahl defekter Teile in der Lieferung, also X ~ B(n, p). Bei großen Lieferungen und kleiner Ausschussquote ist X näherungsweise Poisson-verteilt.",
+    nName: "Anzahl Bauteile der Lieferung", pName: "Ausschussquote pro Teil", xName: "defekte Teile",
+    n: 1000, p: 0.002, rel: ">=", k: 5,
+    qHint: "Die Lieferung wird reklamiert, wenn mindestens k Teile defekt sind.",
+    context: s => ctx([
+      ["Gegeben", `<div>Anzahl Bauteile: n = ${fmtInt(s.n)}</div><div>Ausschussquote: p = ${fmt(s.p)} (= ${fmtPct(s.p)})</div>`],
+      ["Berechnet", `Erwartete Anzahl defekter Teile: λ = n·p = ${fmtInt(s.n)} · ${fmt(s.p)}`],
+      ["Ergebnis", `<b>λ ≈ ${fmt(s.lam)}</b> defekte Teile pro Lieferung im Mittel`],
+    ]),
+  },
+  {
+    title: "Geburtstage im Betrieb",
+    story: "Ein Betrieb hat <b>n</b> Mitarbeitende. Jede Person hat – unabhängig von den anderen – mit Wahrscheinlichkeit <b>p</b> ≈ 1/365 heute Geburtstag. " +
+           "<i>X</i> = Anzahl der Personen, die heute Geburtstag haben.",
+    nName: "Anzahl Mitarbeitende", pName: "Wahrscheinlichkeit, heute Geburtstag zu haben", xName: "Geburtstagskinder",
+    n: 500, p: 1 / 365, rel: "=", k: 0,
+    qHint: "k = 0: Heute gibt es keinen Geburtstagskuchen in der Kaffeeküche. (Probieren Sie auch „≥ 3“.)",
+    context: s => ctx([
+      ["Gegeben", `<div>Anzahl Mitarbeitende: n = ${fmtInt(s.n)}</div><div>Geburtstagswahrscheinlichkeit: p = ${fmt(s.p)} (= 1/${fmt(1 / s.p, 4)}; realistisch 1/365)</div>`],
+      ["Berechnet", `Erwartete Anzahl Geburtstagskinder: λ = n·p = ${fmtInt(s.n)} · ${fmt(s.p)}`],
+      ["Ergebnis", `<b>λ ≈ ${fmt(s.lam)}</b> Geburtstagskinder pro Tag im Mittel`],
+    ]),
+    extra: { label: "p = 1/365", action: () => { setPDirect(1 / 365); } },
+  },
+  {
+    title: "Radioaktiver Zerfall",
+    story: "Eine Probe enthält <b>n</b> radioaktive Atome mit Halbwertszeit <b>T</b>. Man misst <b>t</b> Sekunden lang. " +
+           "Jedes Atom zerfällt in dieser Zeit unabhängig von den anderen mit Wahrscheinlichkeit <b>p</b>. " +
+           "<i>X</i> = Anzahl der Zerfälle (Klicks des Geigerzählers). In der Realität ist n riesig (≈ 10<sup>20</sup>) und p winzig – der Idealfall für die Poisson-Näherung.",
+    nName: "Anzahl Atome in der Probe", pName: "Zerfallswahrscheinlichkeit pro Atom im Messintervall", xName: "Zerfälle",
+    n: 15000, p: -Math.expm1(-Math.LN2 * 1 / 3600), rel: ">=", k: 8,
+    qHint: "Der Zähler löst Alarm aus, wenn im Messintervall mindestens k Zerfälle registriert werden.",
+    context: s => {
+      const t = curT();
+      const tv = +t.toPrecision(5), Tv = +s.T.toPrecision(6);
+      return ctx([
+        ["Gegeben", `<div>Anzahl Atome: n = ${fmtInt(s.n)}</div>
+                     <div>Halbwertszeit: T = <input type="number" data-role="T" min="0" step="any" value="${Tv}"> s ${s.T >= 3600 ? `(= ${fmt(s.T / 3600, 4)} h)` : ""}</div>
+                     <div>Messdauer: t = <input type="number" data-role="t" min="0" step="any" value="${tv}"> s</div>`],
+        ["Berechnet", `<div>Wahrscheinlichkeit, dass ein Atom während der Messung zerfällt:</div>
+          <div style="margin:4px 0 0 8px"><math><mi>p</mi><mo>=</mo><mn>1</mn><mo>−</mo><msup><mn>2</mn><mrow><mo>−</mo><mi>t</mi><mo>/</mo><mi>T</mi></mrow></msup>
+          </math></div>
+          <div style="margin:2px 0 0 8px"><math><mspace width="0.8em"/><mo>=</mo><mn>1</mn><mo>−</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>${plain(t)}</mn><mo>/</mo><mn>${plain(s.T, 6)}</mn></mrow></msup>
+          <mo>≈</mo><mn>${plain(s.p)}</mn></math></div>`],
+        ["Ergebnis", `Erwartete Anzahl Zerfälle während der Messung:<br><b>λ = n·p = ${fmtInt(s.n)} · ${fmt(s.p, 4)} ≈ ${fmt(s.lam)}</b>`],
+        ["small", "Wird p direkt am Regler unten verändert, wird die Messdauer zurückgerechnet: t = T·log₂(1/(1−p))."],
+      ]);
+    },
+  },
+];
+
+/* ---------- Zustand ---------- */
+const S = { ex: 0, n: 1000, p: 0.002, lam: 2, lock: true, rel: ">=", k: 5, sim: null, anim: null, T: 3600 };
+
+function ctx(rows) {
+  return rows.map(([l, v]) => l === "small"
+    ? `<div class="small">${v}</div>`
+    : `<div class="lab">${l}:</div><div>${v}</div>`).join("");
+}
+const curT = () => -S.T * Math.log1p(-S.p) / Math.LN2; // Messdauer aus p und T
+
+/* ---------- Numerik ---------- */
+const kBig = lam => Math.ceil(lam + 12 * Math.sqrt(lam) + 25);
+
+function pmfs(n, p, lam, K) {
+  const b = new Float64Array(K + 1), q = new Float64Array(K + 1);
+  const lr = Math.log(p) - Math.log1p(-p);
+  let lb = n * Math.log1p(-p);
+  b[0] = Math.exp(lb);
+  for (let k = 1; k <= K && k <= n; k++) {
+    lb += Math.log((n - k + 1) / k) + lr;
+    b[k] = Math.exp(lb);
+  }
+  let lq = -lam;
+  q[0] = Math.exp(lq);
+  for (let k = 1; k <= K; k++) { lq += Math.log(lam / k); q[k] = Math.exp(lq); }
+  return { b, q };
+}
+
+function tvDist(n, p, lam) {
+  const K = kBig(lam);
+  const { b, q } = pmfs(n, p, lam, K);
+  let s = 0;
+  for (let k = 0; k <= K; k++) s += Math.abs(b[k] - q[k]);
+  return s / 2;
+}
+
+function simulate(n, p, N) {
+  const lq = Math.log1p(-p);
+  const counts = [];
+  let sum = 0;
+  for (let r = 0; r < N; r++) {
+    let c = 0, pos = -1;
+    for (;;) {
+      pos += Math.floor(Math.log(1 - Math.random()) / lq) + 1; // geometrische Wartezeit bis zum nächsten Erfolg
+      if (pos >= n) break;
+      c++;
+    }
+    counts[c] = (counts[c] || 0) + 1;
+    sum += c;
+  }
+  for (let i = 0; i < counts.length; i++) counts[i] = counts[i] || 0;
+  return { counts, N, mean: sum / N, n, p };
+}
+
+/* ---------- Parameter setzen ---------- */
+function note(t) { $("note").textContent = t || ""; }
+
+function setN(n) {
+  n = Math.round(clamp(n, 1, N_MAX));
+  note("");
+  if (S.lock) {
+    const nMin = Math.max(1, Math.ceil(S.lam / P_MAX));
+    if (n < nMin) note(`Bei festem λ muss n ≥ ${nMin} sein (sonst wäre p > ${fmt(P_MAX)}).`);
+    n = Math.max(n, nMin);
+    S.n = n; S.p = S.lam / n;
+    if (S.p < P_MIN) { S.p = P_MIN; S.lam = n * P_MIN; }
+  } else {
+    S.n = n; S.lam = n * S.p;
+    if (S.lam > LAM_MAX) { S.lam = LAM_MAX; S.p = LAM_MAX / n; note(`λ wurde auf ${LAM_MAX} begrenzt (seltene Ereignisse!).`); }
+  }
+  changed();
+}
+
+function setP(p) {
+  p = clamp(p, P_MIN, P_MAX);
+  note("");
+  if (S.lock) {
+    const nMin = Math.max(1, Math.ceil(S.lam / P_MAX));
+    let n = Math.round(S.lam / p);
+    if (n > N_MAX) note("n wäre größer als 10⁶ – p wurde angepasst.");
+    n = clamp(n, nMin, N_MAX);
+    S.n = n; S.p = S.lam / n;
+  } else {
+    S.p = p; S.lam = S.n * p;
+    if (S.lam > LAM_MAX) { S.lam = LAM_MAX; S.p = LAM_MAX / S.n; note(`λ wurde auf ${LAM_MAX} begrenzt (seltene Ereignisse!).`); }
+  }
+  changed();
+}
+
+function setPDirect(p) { // ändert p bei festem n (ignoriert die λ-Sperre)
+  S.p = clamp(p, P_MIN, P_MAX); S.lam = S.n * S.p;
+  if (S.lam > LAM_MAX) { S.lam = LAM_MAX; S.p = LAM_MAX / S.n; }
+  note(""); changed();
+}
+
+function setLam(l) {
+  const lo = S.n * P_MIN, hi = Math.min(LAM_MAX, S.n * P_MAX);
+  if (l > hi) note(`Bei n = ${fmtInt(S.n)} ist höchstens λ = ${fmt(hi)} möglich.`); else note("");
+  S.lam = clamp(l, lo, hi); S.p = S.lam / S.n;
+  changed();
+}
+
+function changed() { S.sim = null; sync(); render(); }
+
+function sync() {
+  $("nSlider").value = Math.log10(S.n);
+  $("nInput").value = S.n;
+  $("pSlider").value = Math.log10(S.p);
+  $("pInput").value = +S.p.toPrecision(5);
+  $("lSlider").value = S.lam;
+  $("lInput").value = +S.lam.toPrecision(5);
+  $("lock").checked = S.lock;
+  $("rel").value = S.rel;
+  $("kInput").value = S.k;
+}
+
+function loadExample(i) {
+  stopAnim();
+  const e = EX[i];
+  S.ex = i; S.n = e.n; S.p = e.p; S.lam = e.n * e.p; S.rel = e.rel; S.k = e.k; S.sim = null; S.T = 3600;
+  document.querySelectorAll(".tab").forEach((t, j) => t.classList.toggle("active", j === i));
+  $("exTitle").textContent = e.title;
+  $("story").innerHTML = e.story;
+  $("nName").textContent = e.nName;
+  $("pName").textContent = e.pName;
+  const xb = $("extraBtn");
+  xb.innerHTML = "";
+  if (e.extra) {
+    const b = document.createElement("button");
+    b.className = "b"; b.textContent = e.extra.label; b.onclick = e.extra.action;
+    xb.appendChild(b);
+  }
+  note("");
+  sync(); render();
+}
+
+/* ---------- Animation ---------- */
+function stopAnim() {
+  if (S.anim) clearInterval(S.anim);
+  S.anim = null;
+  $("animBtn").textContent = "▶ Animation n → ∞";
+}
+function toggleAnim() {
+  if (S.anim) { stopAnim(); return; }
+  S.lock = true;
+  S.n = Math.max(2, Math.ceil(2 * S.lam));
+  S.p = S.lam / S.n; S.sim = null; note("");
+  sync(); render();
+  $("animBtn").textContent = "■ Stopp";
+  S.anim = setInterval(() => {
+    const nn = Math.ceil(S.n * 1.07);
+    if (nn > N_MAX) { stopAnim(); return; }
+    S.n = nn; S.p = S.lam / nn;
+    sync(); render();
+  }, 70);
+}
+
+/* ---------- SVG-Hilfen ---------- */
+function niceStep(span, count) {
+  const raw = span / count, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+}
+function decimalsFor(step) { return Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); }
+
+/* ---------- Diagramm 1: Wahrscheinlichkeitsfunktionen ---------- */
+let lastPmf = null;
+function drawPmf(b, q, kmax) {
+  const W = 780, H = 340, m = { l: 58, r: 14, t: 14, b: 44 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const sim = S.sim;
+  let ymax = 0;
+  for (let k = 0; k <= kmax; k++) {
+    ymax = Math.max(ymax, b[k], q[k]);
+    if (sim && sim.counts[k]) ymax = Math.max(ymax, sim.counts[k] / sim.N);
+  }
+  ymax *= 1.08;
+  const step = niceStep(ymax, 5), dec = decimalsFor(step);
+  ymax = Math.ceil(ymax / step) * step;
+  const gw = pw / (kmax + 1), bw = Math.min(gw * 0.38, 28);
+  const X = k => m.l + gw * (k + 0.5), Y = v => m.t + ph - (v / ymax) * ph;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Binomial- und Poissonverteilung">`;
+  for (let v = 0; v <= ymax + 1e-12; v += step) {
+    const y = Y(v);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="#eef0f2"/>`;
+    s += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end">${v.toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec })}</text>`;
+  }
+  const every = kmax > 60 ? 10 : kmax > 30 ? 5 : kmax > 15 ? 2 : 1;
+  for (let k = 0; k <= kmax; k++) {
+    if (b[k] > 0) s += `<rect x="${X(k) - bw}" y="${Y(b[k])}" width="${bw}" height="${Y(0) - Y(b[k])}" fill="var(--bin)" rx="1.5"/>`;
+    if (q[k] > 0) s += `<rect x="${X(k)}" y="${Y(q[k])}" width="${bw}" height="${Y(0) - Y(q[k])}" fill="var(--poi)" rx="1.5"/>`;
+    if (k % every === 0) s += `<text x="${X(k)}" y="${H - m.b + 18}" text-anchor="middle">${k}</text>`;
+  }
+  if (sim) {
+    for (let k = 0; k <= kmax; k++) {
+      const f = (sim.counts[k] || 0) / sim.N;
+      if (f > 0) s += `<circle cx="${X(k)}" cy="${Y(f)}" r="${Math.min(5, Math.max(2.5, bw * 0.3))}" fill="var(--sim)" stroke="#fff" stroke-width="1.2"/>`;
+    }
+  }
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9ca3af"/>`;
+  s += `<text x="${m.l + pw / 2}" y="${H - 6}" text-anchor="middle">k (Anzahl ${EX[S.ex].xName})</text>`;
+  s += `<text transform="translate(14 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">P(X = k)</text>`;
+  for (let k = 0; k <= kmax; k++) {
+    s += `<rect class="hit" data-k="${k}" x="${m.l + gw * k}" y="${m.t}" width="${gw}" height="${ph}" fill="transparent"/>`;
+  }
+  s += `</svg>`;
+  $("pmfChart").innerHTML = s;
+  lastPmf = { b, q };
+}
+
+$("pmfWrap").addEventListener("mousemove", ev => {
+  const t = ev.target;
+  const tip = $("tip");
+  if (!t.classList || !t.classList.contains("hit") || !lastPmf) { tip.style.display = "none"; return; }
+  const k = +t.dataset.k, { b, q } = lastPmf;
+  let h = `<b>k = ${k}</b><br><span style="color:#93c5fd">Binomial:</span> ${fmt(b[k], 5)}<br>` +
+          `<span style="color:#fdba74">Poisson:</span> ${fmt(q[k], 5)}<br>Differenz: ${fmt(q[k] - b[k], 3)}`;
+  if (S.sim) h += `<br>Simulation: ${fmt((S.sim.counts[k] || 0) / S.sim.N, 4)}`;
+  tip.innerHTML = h;
+  tip.style.display = "block";
+  const r = $("pmfWrap").getBoundingClientRect();
+  let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 10;
+  if (x + tip.offsetWidth > r.width) x = ev.clientX - r.left - tip.offsetWidth - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
+$("pmfWrap").addEventListener("mouseleave", () => { $("tip").style.display = "none"; });
+
+/* ---------- Gesamtdarstellung ---------- */
+function render() {
+  const { n, p, lam, k } = S;
+  const e = EX[S.ex];
+  $("context").innerHTML = e.context(S);
+
+  const KB = Math.max(kBig(lam), k + 30);
+  const { b, q } = pmfs(n, p, lam, KB);
+
+  // Anzeigebereich
+  let kmax = Math.max(6, Math.ceil(lam + 4 * Math.sqrt(lam) + 2));
+  if (S.sim) kmax = Math.max(kmax, S.sim.counts.length - 1);
+  if (k <= lam + 8 * Math.sqrt(lam) + 8) kmax = Math.max(kmax, k + 1);
+  kmax = Math.min(kmax, 90, KB);
+
+  drawPmf(b, q, kmax);
+  const tv = tvDist(n, p, lam);
+
+  // Kennzahlen
+  let maxd = 0;
+  for (let j = 0; j <= KB; j++) maxd = Math.max(maxd, Math.abs(b[j] - q[j]));
+  const bound = (1 - Math.exp(-lam)) * p;
+  $("stats").innerHTML = [
+    ["n", fmtInt(n)], ["p", fmt(p, 4)], ["λ = n·p", fmt(lam, 4)],
+    ["Var: np(1−p) vs. λ", `${fmt(n * p * (1 - p), 4)} / ${fmt(lam, 4)}`],
+    ["d<sub>TV</sub>", fmt(tv, 3)], ["Schranke (1−e<sup>−λ</sup>)p", fmt(bound, 3)],
+    ["max<sub>k</sub> |Differenz|", fmt(maxd, 3)],
+  ].map(([l, v]) => `<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+
+  // Anwendungsfrage
+  let pb = 0, pq = 0;
+  if (S.rel === "=") { pb = b[k]; pq = q[k]; }
+  else if (S.rel === "<=") { for (let j = 0; j <= k; j++) { pb += b[j]; pq += q[j]; } }
+  else { for (let j = k; j <= KB; j++) { pb += b[j]; pq += q[j]; } }
+  pb = Math.min(1, pb); pq = Math.min(1, pq);
+  const relWord = { "=": "genau", "<=": "höchstens", ">=": "mindestens" }[S.rel];
+  $("qText").innerHTML = `Wahrscheinlichkeit für <b>${relWord} ${k}</b> ${e.xName}. ${e.qHint}`;
+  $("qBin").innerHTML = fmt(pb, 6);
+  $("qPoi").innerHTML = fmt(pq, 6);
+  $("qAbs").innerHTML = fmt(Math.abs(pq - pb), 3);
+  $("qRel").innerHTML = pb > 0 ? fmtPct(Math.abs(pq - pb) / pb, 3) : "–";
+
+  // Faktorzerlegung
+  $("kF").textContent = k;
+  let A = 1;
+  if (k > n) A = 0; else for (let j = 0; j < k; j++) A *= (1 - j / n);
+  let B = 1; for (let j = 1; j <= k; j++) B *= lam / j;
+  const C = Math.exp(n * Math.log1p(-p)), D = Math.exp(-k * Math.log1p(-p));
+  const M = s => `<math>${s}</math>`;
+  const oneMinus = `<mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mi>λ</mi><mi>n</mi></mfrac><mo>)</mo></mrow>`;
+  const lamFrac = `<mfrac><msup><mi>λ</mi><mi>k</mi></msup><mrow><mi>k</mi><mo>!</mo></mrow></mfrac>`;
+  $("factorBody").innerHTML = [
+    [M(`<mfrac><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>⋯</mo><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msup><mi>n</mi><mi>k</mi></msup></mfrac>`), fmt(A, 6), "1"],
+    [M(lamFrac), fmt(B, 6), fmt(B, 6)],
+    [M(`<msup>${oneMinus}<mi>n</mi></msup>`), fmt(C, 6), M(`<msup><mi>e</mi><mrow><mo>−</mo><mi>λ</mi></mrow></msup><mo>=</mo>`) + " " + fmt(Math.exp(-lam), 6)],
+    [M(`<msup>${oneMinus}<mrow><mo>−</mo><mi>k</mi></mrow></msup>`), fmt(D, 6), "1"],
+    ["<b>Produkt = P(X = k)</b>", `<b style="color:var(--bin)">${fmt(A * B * C * D, 6)}</b>`, `<b style="color:var(--poi)">${fmt(Math.exp(-lam) * B, 6)}</b>`],
+  ].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+
+  // Tabelle
+  const hasSim = !!S.sim;
+  $("simTh").style.display = hasSim ? "" : "none";
+  $("simLegend").style.display = hasSim ? "" : "none";
+  let rows = "";
+  for (let j = 0; j <= kmax; j++) {
+    rows += `<tr><td>${j}</td><td style="color:var(--bin)">${fmt(b[j], 5)}</td><td style="color:var(--poi)">${fmt(q[j], 5)}</td>` +
+            `<td>${fmt(q[j] - b[j], 3)}</td>` +
+            (hasSim ? `<td>${fmt((S.sim.counts[j] || 0) / S.sim.N, 4)}</td>` : "") + `</tr>`;
+  }
+  $("tableBody").innerHTML = rows;
+
+  // Simulation
+  if (S.sim) {
+    const sm = S.sim;
+    let s2 = 0; sm.counts.forEach((c, j) => { s2 += c * (j - sm.mean) ** 2; });
+    $("simInfo").innerHTML = `${fmtInt(sm.N)} Durchläufe mit je n = ${fmtInt(sm.n)} Versuchen: empirischer Mittelwert ${fmt(sm.mean, 4)} ` +
+      `(theoretisch λ = ${fmt(lam, 4)}), empirische Varianz ${fmt(s2 / Math.max(1, sm.N - 1), 4)} (Poisson: λ, Binomial: ${fmt(n * p * (1 - p), 4)}).`;
+  } else {
+    $("simInfo").innerHTML = "";
+  }
+}
+
+/* ---------- Ereignisse ---------- */
+EX.forEach((e, i) => {
+  const t = document.createElement("button");
+  t.className = "tab"; t.textContent = `${i + 1}. ${e.title}`;
+  t.onclick = () => loadExample(i);
+  $("tabs").appendChild(t);
+});
+
+$("nSlider").addEventListener("input", ev => { stopAnim(); setN(Math.pow(10, +ev.target.value)); });
+$("nInput").addEventListener("change", ev => { stopAnim(); const v = +ev.target.value; if (v > 0) setN(v); else sync(); });
+$("pSlider").addEventListener("input", ev => { stopAnim(); setP(Math.pow(10, +ev.target.value)); });
+$("pInput").addEventListener("change", ev => { stopAnim(); const v = +ev.target.value; if (v > 0) setP(v); else sync(); });
+$("lSlider").addEventListener("input", ev => { stopAnim(); setLam(+ev.target.value); });
+$("lInput").addEventListener("change", ev => { stopAnim(); const v = +ev.target.value; if (v > 0) setLam(v); else sync(); });
+$("lock").addEventListener("change", ev => { S.lock = ev.target.checked; });
+$("animBtn").addEventListener("click", toggleAnim);
+$("context").addEventListener("change", ev => {
+  const r = ev.target.dataset && ev.target.dataset.role;
+  if (!r) return;
+  stopAnim();
+  const v = +ev.target.value;
+  if (!(v > 0)) { render(); return; }
+  const t = r === "t" ? v : curT();
+  if (r === "T") S.T = v;
+  setPDirect(-Math.expm1(-Math.LN2 * t / S.T));
+});
+$("resetBtn").addEventListener("click", () => loadExample(S.ex));
+$("rel").addEventListener("change", ev => { S.rel = ev.target.value; render(); });
+$("kInput").addEventListener("change", ev => {
+  S.k = Math.round(clamp(+ev.target.value || 0, 0, 200)); ev.target.value = S.k; render();
+});
+$("simBtn").addEventListener("click", () => {
+  stopAnim();
+  S.sim = simulate(S.n, S.p, +$("simN").value);
+  render();
+});
+$("simClear").addEventListener("click", () => { S.sim = null; render(); });
+
+loadExample(0);
+</script>
+</body>
+</html>
