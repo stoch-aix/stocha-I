@@ -335,6 +335,8 @@ details.more summary { cursor: pointer; font-size: 13px; color: var(--muted); ma
 @media (prefers-reduced-motion: reduce) { .hero .stochi { animation: none; } }
 @media (max-width: 640px) { .hero { flex-direction: column; text-align: center; gap: 10px; } .hero .stochi { width: 96px; } }
 
+.mode-hint { font-size: 12.5px; color: var(--muted); margin: -2px 0 8px 4px; max-width: 720px; }
+
 </style>
 </head>
 <body>
@@ -381,6 +383,7 @@ details.more summary { cursor: pointer; font-size: 13px; color: var(--muted); ma
           <button type="button" role="radio" data-mode="answer" title="Das Modell fasst die Textstellen zusammen und beantwortet die Frage">Antwort mit Zusammenfassung</button>
           <button type="button" role="radio" data-mode="sources" title="Nur die passenden Textstellen finden und auflisten – ohne KI-Text">Nur Textstellen</button>
         </div>
+        <div class="mode-hint" id="modeHint" hidden></div>
         <div class="composer-box">
           <textarea id="input" rows="1" placeholder="Frage zu den Dokumenten stellen …" aria-label="Frage eingeben"></textarea>
           <button class="send-btn" id="sendBtn" title="Senden (Enter)" aria-label="Senden">➤</button>
@@ -1354,6 +1357,8 @@ const LLM_MODELS = [
     params: { temperature: 0.1, top_k: 50, repetition_penalty: 1.1 }, note: 'Standard · 256K Kontext · stark in Deutsch · Okt. 2026', needsLatest: true },
   { id: 'LiquidAI/LFM2.5-1.2B-Instruct-ONNX', name: 'LFM2.5 1.2B Instruct', vendor: 'Liquid AI', size: '≈ 1,2 GB', dtype: 'q4', dtypeNoF16: 'q4', dtypeWasm: 'q4',
     params: { temperature: 0.1, top_k: 50, top_p: 0.1, repetition_penalty: 1.05 }, note: 'Vorgänger von LFM3 · sehr schnell' },
+  { id: 'LiquidAI/LFM2.5-350M-ONNX', name: 'LFM2.5 350M (Handy)', vendor: 'Liquid AI', size: '≈ 260 MB', dtype: 'q4f16', dtypeNoF16: 'q4', dtypeWasm: 'quantized', sourcesOnly: true,
+    params: { temperature: 0.1, top_k: 50, repetition_penalty: 1.05 }, note: 'sehr klein, auch für Handys · für Zusammenfassungen zu schwach – stellt deshalb auf „Nur Textstellen“' },
 ];
 const EMBED_MODELS = [
   { id: 'Xenova/multilingual-e5-small', name: 'Multilingual E5 small', size: '≈ 235 MB', kind: 'e5', dtype: 'fp16', dtypeNoF16: 'fp32', dtypeWasm: 'q8', maxLen: 512, note: 'schnell · 100 Sprachen' },
@@ -1969,6 +1974,15 @@ async function loadLLM(opts = {}) {
     await loadLLM({ reset: true, noAutoFallback: true });
   }
 }
+function renderModeSwitch() {
+  $$('#modeSwitch button').forEach(b => { const on = b.dataset.mode === state.settings.answerMode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const hint = $('#modeHint'); if (!hint) return;
+  const cfg = currentLlmCfg();
+  hint.hidden = !(cfg && cfg.sourcesOnly);
+  if (!hint.hidden) hint.textContent = state.settings.answerMode === 'sources'
+    ? `${cfg.name} ist sehr klein und für eigene Zusammenfassungen zu ungenau. Deshalb zeigt Stochi hier nur die passenden Textstellen aus dem Skript. Für Antworten mit Zusammenfassung LFM3 oder LFM2.5 1.2B wählen.`
+    : `Achtung: ${cfg.name} ist sehr klein – Zusammenfassungen können ungenau oder falsch sein. Empfohlen ist hier „Nur Textstellen“.`;
+}
 const LFM3_ID = 'onnx-community/LFM3-1.7B-ONNX', LFM25_ID = 'LiquidAI/LFM2.5-1.2B-Instruct-ONNX';
 function renderLfmNote() {
   const el = $('#lfmNote'); if (!el) return;
@@ -2496,6 +2510,7 @@ function renderLlmOptions() {
   const es = $('#embSelect');
   es.innerHTML = EMBED_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.name)} · ${m.size}</option>`).join('');
   es.value = state.settings.embModel;
+  renderModeSwitch();
 }
 function renderLlm() {
   const cfg = currentLlmCfg();
@@ -2819,7 +2834,8 @@ function wire() {
     const cfg = currentLlmCfg();
     state.settings.temperature = cfg.params.temperature;
     $('#temp').value = state.settings.temperature; $('#tempOut').textContent = state.settings.temperature.toFixed(2).replace('.', ',');
-    saveSettings(); renderLlm();
+    if (cfg.sourcesOnly) { state.settings.answerMode = 'sources'; toast(`${cfg.name}: Modus „Nur Textstellen“ eingestellt – das Modell ist für Zusammenfassungen zu klein.`, 6000); }
+    saveSettings(); renderLlm(); renderModeSwitch();
   });
   $('#customLlmId').addEventListener('input', (e) => { state.settings.customLlmId = e.target.value; saveSettings(); });
   $('#customLlmDtype').addEventListener('change', (e) => { state.settings.customLlmDtype = e.target.value; saveSettings(); });
@@ -2925,7 +2941,7 @@ function wire() {
   $('#modalNext').addEventListener('click', () => { if (!viewer) return; const d = docById(viewer.docId); const s = findSection(d, viewer.secIdx, 1); if (s) openDocViewer(d.id, s.idx); });
 
   // Tastatur
-  const renderMode = () => $$('#modeSwitch button').forEach(b => { const on = b.dataset.mode === state.settings.answerMode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const renderMode = renderModeSwitch;
   $$('#modeSwitch button').forEach(b => b.addEventListener('click', () => { state.settings.answerMode = b.dataset.mode; saveSettings(); renderMode(); $('#input').focus(); }));
   renderMode();
   $('#lfmNote').addEventListener('click', (e) => { if (e.target.closest('[data-act="close-lfm"]')) { state.lfmNoteClosed = true; renderLfmNote(); } });
