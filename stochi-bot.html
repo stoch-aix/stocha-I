@@ -660,6 +660,11 @@ function encodeChat(messages, thinking, prefix) {
   if (typeof prompt !== 'string') prompt = String(prompt);
   // Falls das Template trotz enable_thinking=false einen offenen <think>-Block beginnt: schließen
   if (!thinking && /<think>\s*$/.test(prompt)) prompt = prompt.replace(/<think>\s*$/, '<think>\n\n</think>\n\n');
+  // Denkmodus aus: Modelle mit Denk-Fähigkeit (z. B. LFM3) denken sonst trotzdem kurz – leeren Denkblock vorgeben
+  else if (!thinking && !prefix && !/<\/think>\s*$/.test(prompt)) {
+    const tpl = String((templ && templ.chat_template) || tok.chat_template || '');
+    if (/<think>/.test(tpl) || /lfm3|qwen3|smollm3/i.test(llm.modelId || '')) prompt += '<think>\n\n</think>\n\n';
+  }
   // Fortsetzung: bereits erzeugter Anfang der Antwort (z. B. abgeschlossener Denkteil) wird angehängt
   if (prefix) prompt = prompt.replace(/<think>\s*$/, '') + prefix;
   return tok(prompt, { add_special_tokens: false });
@@ -1687,7 +1692,8 @@ async function handleFiles(fileList) {
 const dtypeLabel = (d) => !d ? '' : typeof d === 'string' ? d : (d.decoder_model_merged || d.model || Object.values(d)[0]);
 const TJS_LATEST = '4';       // neueste 4.x (nötig für LFM3, ≥ 4.3.2)
 const TJS_COMPAT = '4.2.0';   // ältere ONNX-Runtime – läuft auch mit nur 9 Speicherpuffern (z. B. Firefox auf dem Mac)
-const isGpuError = (msg) => !isModuleLoadError(msg) && /OrtRun|storage buffer|shader|webgpu|GPUBuffer|GPUDevice|device (was )?lost|Aborted\(\)|out of memory|memory access out of bounds|Array buffer allocation|createBuffer|maxStorage/i.test(String(msg || ''));
+const isGpuError = (msg) => !isModuleLoadError(msg) && !isMissingOpError(msg) && /OrtRun|storage buffer|shader|webgpu|GPUBuffer|GPUDevice|device (was )?lost|Aborted\(\)|out of memory|memory access out of bounds|Array buffer allocation|createBuffer|maxStorage/i.test(String(msg || ''));
+const isMissingOpError = (msg) => /GatherBlockQuantized|ERROR_CODE: 9\b|NOT_IMPLEMENTED|Could not find an implementation for/i.test(String(msg || ''));
 const isModuleLoadError = (msg) => /Cross-origin script load denied|no available backend|Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Load failed/i.test(String(msg || ''));
 const isStorageBufferError = (msg) => /storage buffers in shader|maxStorageBuffersPerShaderStage/i.test(String(msg || ''));
 const lowBufferGpu = () => !!(state.gpu && state.gpu.ok && state.gpu.maxSB && state.gpu.maxSB < 10);
@@ -1898,7 +1904,8 @@ async function loadLLM(opts = {}) {
   if (!cfg.id) { toast('Bitte eine Modell-ID eingeben.'); return; }
   if (state.llm.status === 'loading') return;
   if (state.busy) { toast('Bitte warten, bis die laufende Antwort fertig ist.'); return; }
-  const attempts = planAttempts(cfg, { cpu: !!opts.forceCpu }).slice(opts.startAt || 0);
+  const attempts = opts.int8 ? [{ device: 'wasm', dtype: 'quantized', tjs: tjsOrder(cfg)[0], int8Fallback: true, label: 'CPU · 8 Bit (für ältere Rechner, extra Download)' }]
+    : planAttempts(cfg, { cpu: !!opts.forceCpu }).slice(opts.startAt || 0);
   if (!attempts.length) {
     state.llm = { status: 'error', cfg, error: state.device === 'webgpu' ? 'Für dieses Modell gibt es keine passende Variante für deine GPU (es braucht „shader-f16“). Bitte ein anderes Modell wählen.' : 'Dieses Modell läuft nur mit WebGPU.' };
     renderLlm();
@@ -1933,13 +1940,17 @@ async function loadLLM(opts = {}) {
       llmClient.tjs = a.tjs;
       console.warn('LLM-Ladeversuch fehlgeschlagen', a, e);
       if (isModuleLoadError(e.message) && !a.noWasmCache) { attempts.splice(i + 1, 0, { ...a, noWasmCache: true, onlyIf: null, label: a.label + ' · Laufzeit direkt vom CDN' }); continue; }
+      // Laufzeit kennt eine Operation der 4-Bit-Variante nicht (z. B. GatherBlockQuantized auf älteren Rechnern): 8-Bit-Variante auf der CPU
+      if (isMissingOpError(e.message) && !a.int8Fallback && !cfg.custom) { attempts.splice(i + 1, 0, { device: 'wasm', dtype: 'quantized', tjs: a.tjs, int8Fallback: true, noWasmCache: a.noWasmCache, label: 'CPU · 8 Bit (für ältere Rechner, extra Download)' }); continue; }
       if (!isGpuError(e.message)) break;
     }
   }
   const gpu = isGpuError(lastErr && lastErr.message);
   state.llm.status = 'error';
   state.llm.gpuFailed = gpu;
-  state.llm.error = isModuleLoadError(lastErr && lastErr.message)
+  state.llm.error = isMissingOpError(lastErr && lastErr.message)
+    ? `Diese Modellvariante nutzt eine Rechenoperation, die die Browser-Laufzeit auf diesem Rechner nicht kennt (${shortErr(lastErr.message)}). Installieren muss man nichts – bitte LFM2.5 wählen oder einen aktuellen Chrome/Edge verwenden.`
+    : isModuleLoadError(lastErr && lastErr.message)
     ? `Die Modell-Laufzeit (ONNX Runtime) konnte nicht geladen werden (${shortErr(lastErr.message)}). ${SAFARI_LOCAL_HINT}`
     : gpu
     ? (isStorageBufferError(lastErr.message) && lowBufferGpu()
@@ -2168,7 +2179,11 @@ async function send(text, opts = {}) {
   } catch (e) {
     console.error(e);
     const msg = e.message || String(e);
-    if (isGpuError(msg) && state.llm.status === 'ready') {
+    if (isMissingOpError(msg) && state.llm.status === 'ready' && !(state.llm.cfg && state.llm.cfg.custom)) {
+      asst.error = `Die Browser-Laufzeit kennt auf diesem Rechner eine Rechenoperation der 4-Bit-Modellvariante nicht (${shortErr(msg)}). Installieren musst du nichts: Ich lade das Modell jetzt in der 8-Bit-Variante für die CPU (größerer Download, danach bitte die Frage neu stellen).`;
+      state.llm.status = 'error'; state.llmNeedsReset = true;
+      setTimeout(() => loadLLM({ int8: true, reset: true, noAutoFallback: true }), 0);
+    } else if (isGpuError(msg) && state.llm.status === 'ready') {
       asst.error = `Die GPU hat beim Erzeugen der Antwort einen Fehler gemeldet (${shortErr(msg)}). Ich kann das Modell mit einer Ausweichvariante neu laden.`;
       asst.gpuError = true;
       state.llm.status = 'error'; state.llm.gpuFailed = true; state.llmNeedsReset = true;
