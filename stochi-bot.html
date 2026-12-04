@@ -735,7 +735,8 @@ async function generate(m) {
     if (p.top_p) opts.top_p = p.top_p;
   } else opts.do_sample = false;
   if (p.repetition_penalty && p.repetition_penalty !== 1) opts.repetition_penalty = p.repetition_penalty;
-  await llm.model.generate(opts);
+  const outSeq = await llm.model.generate(opts);
+  try { if (outSeq && outSeq.dispose) outSeq.dispose(); } catch { }  // Speicher sofort freigeben
   if (buf) post({ type: 'token', id: m.id, text: buf });
   const t1 = performance.now();
   post({ type: 'result', id: m.id, data: {
@@ -1530,6 +1531,7 @@ class WorkerClient {
       const err = new Error('Worker-Fehler: ' + ((e && e.message) || 'unbekannt'));
       for (const p of this.pending.values()) p.reject(err);
       this.pending.clear(); this.sent.clear();
+      if (!this.inline) { try { this.w.terminate(); } catch { } this.w = null; this.alive = false; }
     };
   }
   call(type, payload = {}, handlers = {}) {
@@ -2036,13 +2038,36 @@ function newChat(select = true) {
   saveChats();
   return c;
 }
+const CRASH_MSG = (m) => `Die Antwort wurde abgebrochen, weil der Browser die Seite neu geladen hat – meist ist dabei der Grafik- bzw. Arbeitsspeicher voll gelaufen.${(m.content || m.raw) ? ' Der bis dahin erzeugte Teil steht oben.' : ''} Ich habe den Textumfang für das Modell etwas verkleinert, damit es beim nächsten Mal mit weniger Speicher auskommt. Du kannst die Frage einfach neu stellen (↻).`;
+const USER_LEFT = () => { try { return !!localStorage.getItem('stochi.userLeft'); } catch { return false; } };
+// Seite wird bewusst verlassen/neu geladen (kein Absturz): merken, damit das nicht als Speicherproblem gilt
+addEventListener('pagehide', () => { if (state.busy) { try { localStorage.setItem('stochi.userLeft', '1'); localStorage.removeItem('stochi.genActive'); } catch { } } });
+let lastStreamSave = 0;
+function saveWhileStreaming() { const now = Date.now(); if (now - lastStreamSave > 1500) { lastStreamSave = now; saveChats(true); } }
+// Absturz während einer Antwort erkennen (Flag überlebt das Neuladen der Seite) und vorbeugend den Kontext verkleinern
+function checkCrashFlag() {
+  let f = null; try { f = JSON.parse(localStorage.getItem('stochi.genActive') || 'null'); localStorage.removeItem('stochi.genActive'); } catch { }
+  let left = false; try { left = !!localStorage.getItem('stochi.userLeft'); localStorage.removeItem('stochi.userLeft'); } catch { }
+  if (left) { state.userLeftDuringAnswer = true; return; }
+  if (!f) return;
+  const before = state.settings.maxCtx;
+  state.settings.maxCtx = Math.max(3000, Math.round(before * 0.75 / 500) * 500);
+  saveSettings();
+  const el = $('#maxCtx'); if (el) { el.value = state.settings.maxCtx; $('#maxCtxOut').textContent = fmtNum(state.settings.maxCtx); }
+  toast(`Die letzte Antwort wurde durch einen Absturz unterbrochen. Kontextgröße vorsorglich von ${fmtNum(before)} auf ${fmtNum(state.settings.maxCtx)} Zeichen verringert.`, 9000);
+}
 async function loadChats() {
   let chats = await Store.get('kv', 'chats');
   if (!Array.isArray(chats)) {
     try { chats = JSON.parse(localStorage.getItem('mdrag.chats.v1') || '[]'); } catch { chats = []; }
   }
   for (const c of chats) for (const m of c.messages || []) {
-    if (m.role === 'assistant' && ['retrieving', 'rewriting', 'generating'].includes(m.status)) { m.status = 'done'; m.interrupted = true; }
+    if (m.role === 'assistant' && ['retrieving', 'rewriting', 'generating'].includes(m.status)) {
+      m.status = 'done'; m.interrupted = true;
+      const part = cleanModelOutput(m.raw || '', false);
+      m.content = part.answer || m.content || ''; m.thinking = part.thinking || m.thinking;
+      m.error = m.error || (USER_LEFT() ? 'Die Antwort wurde abgebrochen, weil die Seite während der Antwort neu geladen oder geschlossen wurde.' + ((m.content || m.raw) ? ' Der bis dahin erzeugte Teil steht oben.' : '') + ' Mit ↻ lässt sich die Frage neu stellen.' : CRASH_MSG(m));
+    }
   }
   state.chats = chats;
   let last = null;
@@ -2128,6 +2153,7 @@ async function send(text, opts = {}) {
   if (chat.title === 'Neuer Chat') chat.title = text.length > 52 ? text.slice(0, 50).trim() + ' …' : text;
   chat.updated = Date.now();
   state.busy = { chatId: chat.id, msgId: asst.id };
+  try { localStorage.setItem('stochi.genActive', JSON.stringify({ t: Date.now() })); } catch { }
   saveChats(); renderChatList(); renderHeader(); renderThread(); setBusyUi(true);
   const historyForPrompt = opts.reuse ? history.slice(0, -1) : history;
   try {
@@ -2167,7 +2193,7 @@ async function send(text, opts = {}) {
     // Im Denkmodus zusätzliches Budget fürs Denken, damit danach noch Platz für die Antwort bleibt
     const thinkBudget = state.settings.thinking ? 2048 : 0;
     let res = await llmClient.call('generate', { messages, params: genParams({ max_new_tokens: state.settings.maxTokens + thinkBudget }) }, {
-      onToken: (t) => { asst.raw += t; scheduleUpdate(chat, asst); },
+      onToken: (t) => { asst.raw += t; scheduleUpdate(chat, asst); saveWhileStreaming(); },
     });
     asst.raw = res.text;
     asst.stats = res.stats;
@@ -2181,7 +2207,7 @@ async function send(text, opts = {}) {
       const prefix = '<think>\n' + body + '\n</think>\n\n';
       asst.raw = prefix; asst.continued = true; scheduleUpdate(chat, asst);
       res = await llmClient.call('generate', { messages, prefix, params: genParams({ min_new_tokens: 4 }) }, {
-        onToken: (t) => { asst.raw += t; scheduleUpdate(chat, asst); },
+        onToken: (t) => { asst.raw += t; scheduleUpdate(chat, asst); saveWhileStreaming(); },
       });
       asst.raw = prefix + res.text;
       if (asst.stats && res.stats) asst.stats = { ...res.stats, newTokens: (asst.stats.newTokens || 0) + (res.stats.newTokens || 0), ms: (asst.stats.ms || 0) + (res.stats.ms || 0) };
@@ -2193,19 +2219,28 @@ async function send(text, opts = {}) {
   } catch (e) {
     console.error(e);
     const msg = e.message || String(e);
-    if (isMissingOpError(msg) && state.llm.status === 'ready' && !(state.llm.cfg && state.llm.cfg.custom)) {
+    const part = cleanModelOutput(asst.raw || '', false);
+    asst.content = part.answer; asst.thinking = part.thinking;
+    const got = part.answer ? `Die Antwort brach nach ${fmtNum(part.answer.length)} Zeichen ab – der bisherige Teil bleibt oben stehen. ` : '';
+    if (/^Worker-Fehler/.test(msg)) {
+      asst.error = got + `Der Rechenprozess des Modells ist abgestürzt (meist voller Grafik-/Arbeitsspeicher). Das Modell muss neu geladen werden; danach die Frage mit ↻ neu stellen. Tipp: in den Einstellungen „Kontext“ verkleinern oder ein kleineres Modell wählen.`;
+      state.llm.status = 'error'; state.llm.error = 'Modellprozess abgestürzt – bitte neu laden.'; state.llmNeedsReset = true;
+      state.settings.maxCtx = Math.max(3000, Math.round(state.settings.maxCtx * 0.75 / 500) * 500); saveSettings();
+      renderLlm();
+    } else if (isMissingOpError(msg) && state.llm.status === 'ready' && !(state.llm.cfg && state.llm.cfg.custom)) {
       asst.error = `Die Browser-Laufzeit kennt auf diesem Rechner eine Rechenoperation der 4-Bit-Modellvariante nicht (${shortErr(msg)}). Installieren musst du nichts: Ich lade das Modell jetzt in der 8-Bit-Variante für die CPU (größerer Download, danach bitte die Frage neu stellen).`;
       state.llm.status = 'error'; state.llmNeedsReset = true;
       setTimeout(() => loadLLM({ int8: true, reset: true, noAutoFallback: true }), 0);
     } else if (isGpuError(msg) && state.llm.status === 'ready') {
-      asst.error = `Die GPU hat beim Erzeugen der Antwort einen Fehler gemeldet (${shortErr(msg)}). Ich kann das Modell mit einer Ausweichvariante neu laden.`;
+      asst.error = got + `Die GPU hat beim Erzeugen der Antwort einen Fehler gemeldet (${shortErr(msg)}). Ich kann das Modell mit einer Ausweichvariante neu laden.`;
       asst.gpuError = true;
       state.llm.status = 'error'; state.llm.gpuFailed = true; state.llmNeedsReset = true;
       state.llm.error = 'GPU-Fehler bei der Generierung – bitte mit Ausweichvariante neu laden.';
       renderLlm();
-    } else asst.error = msg;
+    } else asst.error = got + 'Abbruch: ' + msg;
     asst.status = 'done';
   } finally {
+    try { localStorage.removeItem('stochi.genActive'); } catch { }
     state.busy = null;
     chat.updated = Date.now();
     saveChats(true);
@@ -2971,6 +3006,7 @@ async function init() {
   setPanel(state.settings.panelOpen && !matchMedia('(max-width: 1180px)').matches);
   await Store.init();
   await loadChats();
+  checkCrashFlag();
   try { localStorage.setItem('mdrag.current', state.currentId); } catch { }
   // Dokumente nach dem ersten Zeichnen parsen
   await new Promise(r => setTimeout(r, 0));
