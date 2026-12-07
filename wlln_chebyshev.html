@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Weak Law of Large Numbers via Chebyshev's Inequality</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+<style>
+:root{
+  --bg:#060a17; --panel:rgba(15,22,48,.80); --panel-b:rgba(130,150,230,.17);
+  --text:#dbe3f8; --dim:#8d99bf; --faint:#5b6688;
+  --exact:#3ee6c8; --cheb:#ffb547; --tail:#ff6b81; --accent:#7ea6ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:
+    radial-gradient(1100px 620px at 6% -8%, rgba(70,90,200,.30), transparent 60%),
+    radial-gradient(900px 560px at 106% 4%, rgba(160,60,170,.20), transparent 60%),
+    radial-gradient(900px 700px at 50% 112%, rgba(30,150,140,.13), transparent 60%),
+    var(--bg);
+  background-attachment:fixed; color:var(--text);
+  font:15px/1.62 "Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 28px 90px}
+.kicker{letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:var(--accent);font-weight:600}
+h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:600;font-size:40px;line-height:1.12;margin:.25em 0 .35em}
+h1 em{color:#c9d6ff}
+h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:26px;margin:0 0 .3em;font-weight:600}
+h2 .num{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);border:1px solid rgba(126,166,255,.45);border-radius:6px;padding:4px 7px;margin-right:12px;vertical-align:5px}
+h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:20px;margin:.1em 0 .4em;font-weight:600}
+h4{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:18px 0 4px}
+.lead{color:var(--dim);max-width:900px;margin:0 0 6px}
+section{margin-top:38px}
+.card{background:var(--panel);border:1px solid var(--panel-b);border-radius:16px;padding:24px 28px;box-shadow:0 12px 44px rgba(0,0,0,.38)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:960px){.two{grid-template-columns:1fr}}
+canvas{width:100%;display:block}
+.controls{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin:8px 0 14px}
+.ctl{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--dim)}
+.ctl output{color:var(--text);font-variant-numeric:tabular-nums;min-width:44px;font-weight:600}
+input[type=range]{accent-color:var(--accent);width:180px}
+.seg{display:inline-flex;border:1px solid var(--panel-b);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--dim);padding:6px 13px;font:inherit;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--panel-b)}
+.seg button.on{background:rgba(126,166,255,.2);color:#fff}
+.figcap{color:var(--dim);font-size:13.8px;margin-top:12px;line-height:1.6}
+.figcap b{color:var(--text)}
+.readout{font-size:14px;background:rgba(255,255,255,.025);border:1px solid var(--panel-b);border-radius:10px;padding:10px 14px;margin-top:12px}
+.theorem{border-left:3px solid var(--accent);padding:6px 0 6px 18px;margin:14px 0;background:linear-gradient(90deg,rgba(126,166,255,.07),transparent 70%)}
+.theorem .tt{font-weight:700;color:#c9d6ff;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+.note{font-size:13.8px;color:var(--dim)}
+.ex{margin-top:22px}
+.ex .tag{display:inline-block;font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--accent);border:1px solid rgba(126,166,255,.4);border-radius:20px;padding:4px 9px;margin-bottom:6px}
+.ex .result{border-left:3px solid var(--exact);background:rgba(62,230,200,.05);padding:2px 0 2px 16px;margin:8px 0}
+.c-exact{color:var(--exact)}.c-cheb{color:var(--cheb)}.c-tail{color:var(--tail)}
+.k{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin:0 6px 0 2px}
+.k.dash{border-top-style:dashed}
+.katex{font-size:1.07em}
+.katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+footer{margin-top:44px;color:var(--faint);font-size:12.5px;line-height:1.6}
+footer b{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Probability theory · lecture notes</div>
+  <h1>The weak law of large numbers<br>via <em>Chebyshev's inequality</em></h1>
+  <p class="lead">Two figures and three worked examples. All probabilities are computed exactly (binomial law, exact convolution, Gamma law). Nothing is simulated.</p>
+</header>
+
+<!-- ================= THEORY ================= -->
+<section class="card">
+  <h2><span class="num">§1</span>Statement</h2>
+  <div class="two">
+    <div>
+      <div class="theorem"><div class="tt">Chebyshev's inequality</div>
+        For a random variable \(Y\) with \(\operatorname{Var}Y<\infty\) and every \(\varepsilon>0\):
+        $$P\big(|Y-\mathbb E Y|\ge\varepsilon\big)\le\frac{\operatorname{Var}Y}{\varepsilon^{2}}.$$
+        <span class="note"><i>Proof.</i> \(\varepsilon^{2}\,\mathbf 1_{\{|Y-\mathbb EY|\ge\varepsilon\}}\le (Y-\mathbb EY)^{2}\) pointwise. Take expectations. \(\square\)</span>
+      </div>
+      <div class="theorem"><div class="tt">Weak law of large numbers</div>
+        Let \(X_1,X_2,\dots\) be pairwise uncorrelated with \(\mathbb E X_i=\mu\) and \(\operatorname{Var}X_i=\sigma^2<\infty\). Since \(\operatorname{Var}\bar X_n=\sigma^2/n\),
+        $$P\big(|\bar X_n-\mu|\ge\varepsilon\big)\le\frac{\sigma^{2}}{n\,\varepsilon^{2}}\xrightarrow[n\to\infty]{}0\qquad\text{for every }\varepsilon>0 .$$
+      </div>
+    </div>
+    <div>
+      <h4>Consequence 1: sample size</h4>
+      $$\frac{\sigma^2}{n\varepsilon^2}\le\alpha\iff n\ge\frac{\sigma^2}{\alpha\,\varepsilon^2}.$$
+      <h4>Consequence 2: \(k\)-sigma interval</h4>
+      With \(\varepsilon=k\sigma/\sqrt n\):
+      $$P\Big(\mu-\tfrac{k\sigma}{\sqrt n}<\bar X_n<\mu+\tfrac{k\sigma}{\sqrt n}\Big)\ge1-\frac1{k^2}.$$
+      <h4>Generalisation: \(r\)-th moments</h4>
+      Markov's inequality of order \(r>0\):
+      $$P(|Y|\ge t)\le\frac{\mathbb E|Y|^r}{t^r}.$$
+      Chebyshev is the case \(r=2\) applied to \(Y-\mathbb EY\).
+    </div>
+  </div>
+</section>
+
+<!-- ================= FIGURE 1 ================= -->
+<section class="card">
+  <h2><span class="num">Fig. 1</span>Convergence: for every ε the error probability tends to 0</h2>
+  <div class="controls">
+    <div class="ctl">Example
+      <div class="seg" id="exSeg">
+        <button data-ex="bern" class="on">A · Bernoulli(p)</button>
+        <button data-ex="die">B · fair die</button>
+        <button data-ex="exp">C · Exp(λ), relative error</button>
+      </div>
+    </div>
+    <label class="ctl" id="ctlP">p <input type="range" id="pSl" min="0.05" max="0.95" step="0.01" value="0.5"><output id="pOut">0.50</output></label>
+  </div>
+  <canvas id="cv1"></canvas>
+  <div class="readout" id="ro1"></div>
+  <p class="figcap">Each colour is one tolerance ε. <span class="k"></span><b>Solid:</b> exact \(P(|\bar X_n-\mu|\ge\varepsilon)\). <span class="k dash"></span><b>Dashed:</b> Chebyshev's bound \(\sigma^2/(n\varepsilon^2)\), a straight line of slope −1 in log–log coordinates. Whatever ε is, both curves go to 0 as \(n\to\infty\). Smaller ε only delays it, by the factor \(1/\varepsilon^2\). The dots on the line \(\alpha=5\%\) mark where the error probability falls below 5 %: <b>hollow</b> for Chebyshev's guarantee \(n\ge\sigma^2/(\alpha\varepsilon^2)\), <b>filled</b> for the exact value. The shaded gap between them is the price of a bound that holds for every distribution. For the lattice laws A and B the exact curves are saw-toothed, because \(\bar X_n\) takes values in \(\frac1n\mathbb Z\).</p>
+</section>
+
+<!-- ================= FIGURE 2 ================= -->
+<section class="card">
+  <h2><span class="num">Fig. 2</span>Tail decay and existing moments</h2>
+  <p class="lead">If \(\mathbb E|X|^r<\infty\), then \(P(|X|\ge t)\le \mathbb E|X|^r\,t^{-r}\), and in fact \(t^rP(|X|\ge t)\to0\). Conversely, \(P(|X|\ge t)=O(t^{-s})\) with \(s>r\) implies \(\mathbb E|X|^r<\infty\). The more moments exist, the faster the tail decays.</p>
+  <div class="controls">
+    <div class="ctl">Distribution
+      <div class="seg" id="tailSeg"><button data-d="pareto" class="on">Pareto(α)</button><button data-d="normal">normal |Z|</button><button data-d="lognormal">log-normal</button><button data-d="exp">Exp(1)</button></div>
+    </div>
+    <label class="ctl" id="ctlA">tail index α <input type="range" id="aSl" min="1.1" max="8" step="0.05" value="3.5"><output id="aOut"></output></label>
+    <label class="ctl">highlight r <input type="range" id="rSl" min="1" max="10" step="0.05" value="2"><output id="rOut"></output></label>
+  </div>
+  <canvas id="cv2"></canvas>
+  <div class="readout" id="ro2"></div>
+  <p class="figcap"><b>Log–log axes.</b> <span class="k c-exact"></span>exact tail \(P(X\ge t)\). Thin lines: the Markov bounds \(\mathbb E X^r/t^r\) for \(r=1,1.5,2,3,4,6,8,12\), each a straight line of slope \(-r\), drawn only where \(\mathbb E X^r<\infty\). <span class="k c-cheb"></span>the highlighted order r. <span class="k dash" style="color:#fff"></span>the envelope \(\inf_r \mathbb E X^r/t^r\). For Pareto(α), \(P(X\ge t)=t^{-\alpha}\) and \(\mathbb E X^r=\frac{\alpha}{\alpha-r}\) exactly when \(r<\alpha\), so only slopes shallower than the true one are available. With all moments finite (normal, log-normal, exponential) arbitrarily steep lines exist, and the envelope bends downward. For \(|Z|\), \(Z\sim\mathcal N(0,1)\), we have \(\mathbb E|Z|^r=2^{r/2}\Gamma\big(\tfrac{r+1}2\big)/\sqrt\pi\). The optimal order is \(r\approx t^2\), and the envelope decays like \(e^{-t^2/2}\): a Gaussian tail, the fastest of the four. For the exponential the envelope recovers \(e^{-t}\) up to a factor \(\sqrt{2\pi t}\). <b>Link to the LLN:</b> applying the same inequality to \(S_n-n\mu\) gives \(P(|\bar X_n-\mu|\ge\varepsilon)=O(n^{-(r-1)})\) for \(1\le r\le2\) (von Bahr–Esseen) and \(O(n^{-r/2})\) for \(r\ge2\) (Rosenthal). Chebyshev, \(r=2\), gives \(O(n^{-1})\).</p>
+</section>
+
+<!-- ================= EXAMPLES ================= -->
+<section class="card">
+  <h2><span class="num">§2</span>Worked examples</h2>
+  <p class="lead">Each example asks the same two questions. (i) How large must \(n\) be? (ii) Which \(k\)-sigma interval predicts \(\bar X_n\)? The Chebyshev answer is then compared with the exact probability.</p>
+
+  <div class="ex">
+    <span class="tag">EXAMPLE A</span>
+    <h3>Opinion poll (Bernoulli trials)</h3>
+    <p>Let \(X_i\in\{0,1\}\) with \(P(X_i=1)=p\) unknown, and let \(h_n=\bar X_n\) be the observed proportion. Then
+    $$\mu=p,\qquad \sigma^2=p(1-p)\le\tfrac14\quad\text{for all }p\in[0,1].$$</p>
+    <p><b>(i) Sample size.</b> We want an error of at least 3 percentage points to have probability at most 5 %:
+    $$\begin{aligned}
+      P\big(|h_n-p|\ge 0.03\big)
+      &\le \frac{p(1-p)}{n\cdot 0.03^2}
+       \le \frac{1}{4\,n\cdot 0.0009}
+       \overset{!}{\le} 0.05\\[4pt]
+      \iff\quad n &\ge \frac{1}{4\cdot 0.05\cdot 0.0009}=\frac{1}{0.00018}=5555.\overline{5}.
+    \end{aligned}$$</p>
+    <div class="result">So \(n=5556\) respondents suffice, <i>whatever \(p\) is</i>. Exact value for \(p=\tfrac12\):
+      $$P\big(|h_{5556}-\tfrac12|\ge0.03\big)=P(S_{5556}\le2611)+P(S_{5556}\ge2945)\approx 7.9\cdot10^{-6}.$$</div>
+    <p><b>(ii) \(k\)-sigma interval.</b> For \(n=1000\) and \(k=\sqrt{20}\), so that \(1-1/k^2=0.95\):
+    $$\frac{k\sigma}{\sqrt n}\le\frac{\sqrt{20}\cdot\frac12}{\sqrt{1000}}=\frac{1}{\sqrt{200}}\approx0.0707,
+      \qquad
+      P\big(|h_{1000}-p|<0.0707\big)\ge 1-\frac1{20}=0.95 .$$</p>
+    <div class="result">Exact for \(p=\tfrac12\): \(P(430\le S_{1000}\le 570)\approx 0.999992\). Read the other way, \(h_{1000}\pm0.0707\) is a 95 % confidence interval for \(p\).</div>
+  </div>
+
+  <div class="ex">
+    <span class="tag">EXAMPLE B</span>
+    <h3>Average score of a fair die</h3>
+    <p>Let \(X_i\) be uniform on \(\{1,\dots,6\}\). Then
+    $$\mu=\frac{1+\dots+6}{6}=\frac72,\qquad
+      \sigma^2=\frac{1^2+\dots+6^2}{6}-\Big(\frac72\Big)^2=\frac{91}{6}-\frac{49}{4}=\frac{35}{12}\approx2.9167,\qquad \sigma\approx1.7078 .$$</p>
+    <p><b>(i) Sample size.</b> We want the average to be within 0.1 of 3.5, except with probability at most 5 %:
+    $$\begin{aligned}
+      P\big(|\bar X_n-3.5|\ge 0.1\big)
+      &\le \frac{35/12}{n\cdot 0.1^2}\overset{!}{\le}0.05\\[4pt]
+      \iff\quad n&\ge\frac{35}{12\cdot0.05\cdot0.01}=\frac{35}{0.006}=5833.\overline{3}.
+    \end{aligned}$$</p>
+    <div class="result">Chebyshev: \(n=5834\) throws. The exact value from the 5834-fold convolution is \(P\big(|\bar X_{5834}-3.5|\ge0.1\big)\approx7.7\cdot10^{-6}\).</div>
+    <p><b>(ii) \(k\)-sigma interval.</b> For \(n=100\) and \(k=3\):
+    $$\frac{k\sigma}{\sqrt n}=\frac{3\cdot1.7078}{10}=0.5123,\qquad
+      P\big(2.988<\bar X_{100}<4.012\big)\ge1-\frac19\approx0.889 .$$</p>
+    <div class="result">Exact: \(P(299\le S_{100}\le401)\approx0.9975\).</div>
+  </div>
+
+  <div class="ex">
+    <span class="tag">EXAMPLE C</span>
+    <h3>Mean lifetime (exponential distribution)</h3>
+    <p>Let \(X_i\sim\mathrm{Exp}(\lambda)\) be lifetimes. Then \(\mu=1/\lambda\) and \(\sigma^2=1/\lambda^2\), so \(\sigma=\mu\). For the <i>relative</i> error
+    $$\operatorname{Var}\Big(\frac{\bar X_n}{\mu}\Big)=\frac{\sigma^2}{n\mu^2}=\frac1n
+      \quad\Longrightarrow\quad
+      P\Big(\Big|\frac{\bar X_n}{\mu}-1\Big|\ge\delta\Big)\le\frac{1}{n\delta^2},$$
+    independently of \(\lambda\). Exactly, \(\bar X_n\sim\Gamma(n,\,n\lambda)\).</p>
+    <p><b>(i) Sample size.</b> We want a relative precision of 10 % with risk at most 10 %:
+    $$\frac{1}{n\cdot0.1^2}\overset{!}{\le}0.1\iff n\ge\frac{1}{0.1\cdot0.01}=1000 .$$</p>
+    <div class="result">Exact: \(P\big(|\bar X_{1000}/\mu-1|\ge0.1\big)=F_{\Gamma(1000,1000)}(0.9)+1-F_{\Gamma(1000,1000)}(1.1)\approx1.6\cdot10^{-3}\).</div>
+    <p><b>(ii) \(k\)-sigma interval.</b> For \(n=400\) and \(k=2\):
+    $$\frac{k\sigma}{\sqrt n}=\frac{2\mu}{20}=0.1\,\mu,\qquad
+      P\big(0.9\,\mu<\bar X_{400}<1.1\,\mu\big)\ge1-\frac14=0.75 .$$</p>
+    <div class="result">Exact: \(\approx0.9546\) (normal approximation \(2\Phi(2)-1\approx0.9545\)).</div>
+  </div>
+
+  <p class="note" style="margin-top:20px">In every case Chebyshev is clearly conservative for these particular laws, in (i) even by several orders of magnitude. In general, though, it cannot be improved: the three-point law \(P(Y=\pm k)=\frac1{2k^2}\), \(P(Y=0)=1-\frac1{k^2}\) has \(\sigma=1\) and \(P(|Y|\ge k)=\frac1{k^2}\) exactly.</p>
+</section>
+
+<footer>
+  <b>Computation.</b> Binomial probabilities via log-factorials. The die via exact n-fold convolution (n ≤ 2000 in Fig. 1). Exponential means via the regularised incomplete gamma function.
+  <b>References.</b> J. Bernoulli, <i>Ars Conjectandi</i> (1713) · P. L. Chebyshev (1867) · B. von Bahr &amp; C.-G. Esseen (1965) · H. P. Rosenthal (1970).
+</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const NMAX = 2000;
+const NGRID = (() => { const s = new Set(); for (let i = 0; i <= 300; i++) s.add(Math.round(Math.pow(NMAX, i / 300))); return [...s].sort((a, b) => a - b); })();
+const LF = new Float64Array(NMAX + 2); for (let i = 2; i <= NMAX + 1; i++) LF[i] = LF[i - 1] + Math.log(i);
+const COL = { grid: 'rgba(150,170,235,0.085)', grid2: 'rgba(150,170,235,0.04)', axis: 'rgba(170,185,235,0.42)', text: '#dbe3f8', dim: '#8d99bf', exact: '#3ee6c8', cheb: '#ffb547' };
+const FONT = '"Inter","Segoe UI",system-ui,sans-serif';
+const PAL = ['#3ee6c8', '#7ea6ff', '#c58cff', '#ff7a93'];
+const S = { ex: 'bern', p: 0.5, tail: 'pareto', alpha: 3.5, r: 2 };
+const ALPHA = 0.05;
+
+/* ---------- special functions ---------- */
+const LGC = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(x) { if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x); x -= 1; let a = LGC[0]; const t = x + 7.5; for (let i = 1; i < 9; i++) a += LGC[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+function gser(a, x) { let ap = a, sum = 1 / a, del = sum; for (let i = 0; i < 200000; i++) { ap += 1; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-15) break; } return sum * Math.exp(-x + a * Math.log(x) - lgamma(a)); }
+function gcf(a, x) { const F = 1e-300; let b = x + 1 - a, c = 1 / F, d = 1 / b, h = d; for (let i = 1; i < 200000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < F) d = F; c = b + an / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break; } return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h; }
+const gammaP = (a, x) => x <= 0 ? 0 : (x < a + 1 ? gser(a, x) : 1 - gcf(a, x));
+const gammaQ = (a, x) => x <= 0 ? 1 : (x < a + 1 ? 1 - gser(a, x) : gcf(a, x));
+function erfc(x) { const z = Math.abs(x), t = 1 / (1 + 0.5 * z); const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? r : 2 - r; }
+
+/* ---------- formatting ---------- */
+const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup = e => String(e).split('').map(c => SUP[c] || c).join('');
+const pow10 = k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function fmtP(v) { if (!(v > 0)) return '0'; if (v >= 1e-3) return (+v.toPrecision(3)).toString(); const e = Math.floor(Math.log10(v)); return (v / 10 ** e).toFixed(1) + '·10' + sup(e); }
+const fmtInt = n => Math.round(n).toLocaleString('en-US').replace(/,/g, '\u2009');
+
+/* ---------- examples (exact error probabilities) ---------- */
+function exInfo() {
+  if (S.ex === 'bern') { const q = S.p * (1 - S.p); return { name: `Bernoulli(${S.p.toFixed(2)})`, mu: S.p, var: q, eps: [0.02, 0.05, 0.1, 0.2] }; }
+  if (S.ex === 'die') return { name: 'fair die', mu: 3.5, var: 35 / 12, eps: [0.1, 0.25, 0.5, 1] };
+  return { name: 'Exp(λ), relative error δ = ε/μ', mu: 1, var: 1, eps: [0.05, 0.1, 0.2, 0.4] };
+}
+function latticeErr(p, x0, dx, mu, eps) {      // P(|x - mu| >= eps) for pmf p on x0 + k dx
+  let s = 0; for (let k = 0; k < p.length; k++) if (Math.abs(x0 + k * dx - mu) >= eps - 1e-12) s += p[k];
+  return Math.min(1, s);
+}
+const CACHE = {};
+function curves() {
+  const I = exInfo(), key = S.ex === 'bern' ? 'b' + S.p.toFixed(2) : S.ex;
+  if (CACHE[key]) return CACHE[key];
+  const out = I.eps.map(() => new Float64Array(NGRID.length));
+  if (S.ex === 'bern') {
+    const lp = Math.log(S.p), lq = Math.log(1 - S.p);
+    NGRID.forEach((n, g) => {
+      const pm = new Float64Array(n + 1);
+      for (let k = 0; k <= n; k++) pm[k] = Math.exp(LF[n] - LF[k] - LF[n - k] + k * lp + (n - k) * lq);
+      I.eps.forEach((e, j) => out[j][g] = latticeErr(pm, 0, 1 / n, I.mu, e));
+    });
+    for (const k in CACHE) if (k[0] === 'b') delete CACHE[k];
+  } else if (S.ex === 'die') {
+    let cur = new Float64Array(6).fill(1 / 6), gi = 0;
+    for (let n = 1; n <= NMAX; n++) {
+      if (NGRID[gi] === n) { I.eps.forEach((e, j) => out[j][gi] = latticeErr(cur, 1, 1 / n, 3.5, e)); gi++; }
+      if (n === NMAX) break;
+      const m = cur.length, nx = new Float64Array(m + 5);
+      for (let j = 0; j < m + 5; j++) { let s = 0; for (let i = Math.max(0, j - 5); i <= Math.min(m - 1, j); i++) s += cur[i]; nx[j] = s / 6; }
+      cur = nx;
+    }
+  } else {
+    NGRID.forEach((n, g) => I.eps.forEach((d, j) => out[j][g] = (d < 1 ? gammaP(n, n * (1 - d)) : 0) + gammaQ(n, n * (1 + d))));
+  }
+  return (CACHE[key] = out);
+}
+
+/* ---------- plotting kit ---------- */
+function prep(id, h) {
+  const cv = document.getElementById(id), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.style.height = h + 'px'; const w = Math.max(300, cv.clientWidth);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function Plot(ctx, box, xr, yr) {   // log-log
+  const X0 = Math.log10(xr[0]), X1 = Math.log10(xr[1]), Y0 = Math.log10(yr[0]), Y1 = Math.log10(yr[1]);
+  Object.assign(this, { ctx, box, xr, yr });
+  this.X = v => clamp(box.x + (Math.log10(v) - X0) / (X1 - X0) * box.w, -1e5, 1e5);
+  this.Y = v => v > 0 ? clamp(box.y + box.h - (Math.log10(v) - Y0) / (Y1 - Y0) * box.h, -1e5, 1e5) : box.y + box.h + 1e4;
+}
+function axes(P, xlabel, ylabel) {
+  const c = P.ctx, b = P.box; c.save(); c.font = `11.5px ${FONT}`; c.lineWidth = 1;
+  const ticks = r => { const out = [], minor = []; for (let k = Math.floor(Math.log10(r[0])); k <= Math.ceil(Math.log10(r[1])); k++) { const v = 10 ** k; if (v >= r[0] * 0.999 && v <= r[1] * 1.001) out.push(k); for (let m = 2; m < 10; m++) if (m * v > r[0] && m * v < r[1]) minor.push(m * v); } return { out, minor }; };
+  const tx = ticks(P.xr), ty = ticks(P.yr);
+  c.strokeStyle = COL.grid2; tx.minor.forEach(v => { const x = Math.round(P.X(v)) + .5; c.beginPath(); c.moveTo(x, b.y); c.lineTo(x, b.y + b.h); c.stroke(); });
+  c.fillStyle = COL.dim; c.textAlign = 'center'; c.textBaseline = 'top';
+  tx.out.forEach(k => { const x = Math.round(P.X(10 ** k)) + .5; c.strokeStyle = COL.grid; c.beginPath(); c.moveTo(x, b.y); c.lineTo(x, b.y + b.h); c.stroke(); c.fillText(k <= 3 && k >= 0 ? String(10 ** k) : pow10(k), x, b.y + b.h + 6); });
+  if (tx.out.length < 3) tx.minor.forEach(v => { if (v === Math.round(v) && (v < 10 || v % 10 === 0)) c.fillText(String(v), P.X(v), b.y + b.h + 6); });
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  const step = Math.ceil(ty.out.length / 8), top = ty.out[ty.out.length - 1];
+  ty.out.forEach(k => { const y = Math.round(P.Y(10 ** k)) + .5; c.strokeStyle = COL.grid; c.beginPath(); c.moveTo(b.x, y); c.lineTo(b.x + b.w, y); c.stroke(); if ((top - k) % step === 0) c.fillText(pow10(k), b.x - 7, y); });
+  c.strokeStyle = COL.axis; c.strokeRect(b.x + .5, b.y + .5, b.w, b.h);
+  c.fillStyle = COL.text; c.font = `13px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillText(xlabel, b.x + b.w / 2, b.y + b.h + 40);
+  c.save(); c.translate(b.x - 52, b.y + b.h / 2); c.rotate(-Math.PI / 2); c.textBaseline = 'middle'; c.fillText(ylabel, 0, 0); c.restore();
+  c.restore();
+}
+function path(P, xs, ys) { const c = P.ctx; c.beginPath(); let pen = false; for (let i = 0; i < xs.length; i++) { if (ys[i] == null || Number.isNaN(ys[i])) { pen = false; continue; } const X = P.X(xs[i]), Y = P.Y(ys[i]); pen ? c.lineTo(X, Y) : c.moveTo(X, Y); pen = true; } }
+function line(P, xs, ys, st) {
+  const c = P.ctx, b = P.box; c.save(); c.beginPath(); c.rect(b.x, b.y, b.w, b.h); c.clip();
+  path(P, xs, ys); c.strokeStyle = st.color; c.lineWidth = st.width || 1.5; c.globalAlpha = st.alpha ?? 1; c.setLineDash(st.dash || []); c.lineJoin = 'round';
+  if (st.glow) { c.shadowColor = st.color; c.shadowBlur = st.glow; } c.stroke(); c.restore();
+}
+function text(c, s, x, y, o = {}) { c.save(); c.font = o.font || `11.5px ${FONT}`; c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'middle'; if (o.rot) { c.translate(x, y); c.rotate(o.rot); x = y = 0; } if (o.bg) { const w = c.measureText(s).width; c.fillStyle = o.bg; c.fillRect(x - (o.align === 'right' ? w : o.align === 'center' ? w / 2 : 0) - 4, y - 9, w + 8, 18); } c.fillStyle = o.color || COL.text; c.fillText(s, x, y); c.restore(); }
+function legend(P, items, x, y) {
+  const c = P.ctx; c.save(); c.font = `11.5px ${FONT}`;
+  const w = Math.max(...items.map(i => c.measureText(i.label).width)) + 46, h = items.length * 19 + 10;
+  c.fillStyle = 'rgba(8,12,30,.85)'; c.strokeStyle = 'rgba(150,170,235,.22)'; c.beginPath(); c.roundRect(x, y, w, h, 7); c.fill(); c.stroke();
+  items.forEach((it, i) => { const yy = y + 15 + i * 19; c.strokeStyle = it.color; c.lineWidth = it.width || 2; c.setLineDash(it.dash || []); c.beginPath(); c.moveTo(x + 9, yy); c.lineTo(x + 32, yy); c.stroke(); c.setLineDash([]); c.fillStyle = COL.text; c.textBaseline = 'middle'; c.fillText(it.label, x + 38, yy); });
+  c.restore();
+}
+const logspace = (a, b, m) => Array.from({ length: m }, (_, i) => a * (b / a) ** (i / (m - 1)));
+
+/* ---------- Figure 1 ---------- */
+function draw1() {
+  const I = exInfo(), C = curves();
+  const { ctx, w } = prep('cv1', 500);
+  const box = { x: 70, y: 14, w: w - 70 - 92, h: 500 - 14 - 56 };
+  const P = new Plot(ctx, box, [1, NMAX], [1e-8, 1.6]);
+  axes(P, 'sample size n', 'P(|X̄ₙ − μ| ≥ ε)');
+  const ns = logspace(1, NMAX, 400), lbl = S.ex === 'exp' ? 'δ' : 'ε';
+  // alpha line
+  line(P, [1, NMAX], [ALPHA, ALPHA], { color: '#fff', alpha: .35, dash: [2, 4], width: 1 });
+  text(ctx, 'α = 5 %', box.x + 8, P.Y(ALPHA) - 9, { color: COL.dim, font: `11px ${FONT}` });
+  const rows = [];
+  I.eps.forEach((e, j) => {
+    const col = PAL[j], ex = Array.from(C[j]), ch = ns.map(n => Math.min(1, I.var / (n * e * e)));
+    // shaded gap between bound and exact
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    ctx.beginPath(); ns.forEach((n, i) => { const X = P.X(n), Y = P.Y(ch[i]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    for (let g = NGRID.length - 1; g >= 0; g--) ctx.lineTo(P.X(NGRID[g]), Math.min(P.Y(Math.max(ex[g], 1e-12)), box.y + box.h + 2));
+    ctx.closePath(); ctx.fillStyle = col; ctx.globalAlpha = 0.06; ctx.fill(); ctx.restore();
+    line(P, ns, ch, { color: col, width: 1.6, dash: [7, 5], alpha: .85 });
+    line(P, NGRID, ex, { color: col, width: 2.5, glow: 9 });
+    // crossing points with alpha
+    const nC = I.var / (ALPHA * e * e);
+    let last = -1; for (let g = NGRID.length - 1; g >= 0; g--) if (ex[g] > ALPHA) { last = g; break; }
+    const nX = last < NGRID.length - 1 ? NGRID[last + 1] : null;
+    if (nC <= NMAX) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.fillStyle = '#0c1330'; ctx.beginPath(); ctx.arc(P.X(nC), P.Y(ALPHA), 5, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    if (nX) { ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(P.X(nX), P.Y(ALPHA), 5, 0, 7); ctx.fill(); ctx.restore(); }
+    // label at right edge (Chebyshev line value at n = NMAX)
+    text(ctx, `${lbl} = ${e}`, box.x + box.w + 8, P.Y(Math.min(1, I.var / (NMAX * e * e))), { color: col, font: `600 11.5px ${FONT}` });
+    rows.push({ e, col, nC, nX });
+  });
+  text(ctx, 'slope −1', P.X(150), P.Y(I.var / (150 * I.eps[0] ** 2)) - 12, { color: COL.dim, font: `italic 11px ${FONT}`, rot: -Math.atan2(box.h / Math.log10(1.6e8), box.w / Math.log10(NMAX)) });
+  legend(P, [{ label: 'exact probability', color: '#fff', width: 2.5 }, { label: 'Chebyshev bound σ²/(nε²)', color: '#fff', dash: [7, 5], width: 1.6 }], box.x + 10, box.y + box.h - 52);
+  const sym = S.ex === 'exp' ? 'δ' : 'ε';
+  document.getElementById('ro1').innerHTML = `<b>${I.name}</b>: μ = ${+I.mu.toFixed(4)}, σ² = ${+I.var.toFixed(4)}. Sample size needed for error probability ≤ 5 %:<br>` +
+    rows.map(r => `<span style="color:${r.col}">${sym} = ${r.e}</span>: Chebyshev n ≥ <b>${fmtInt(Math.ceil(r.nC))}</b>, exact ${r.nX ? 'n ≥ <b>' + fmtInt(r.nX) + '</b>' : 'n &gt; <b>' + NMAX + '</b>'}`).join(' &nbsp;·&nbsp; ');
+}
+
+/* ---------- Figure 2 ---------- */
+function model() {
+  if (S.tail === 'pareto') { const a = S.alpha; return { name: `Pareto(α = ${a.toFixed(2)})`, xr: [1, 1e4], tail: t => t ** -a, mom: r => r < a ? a / (a - r) : Infinity, rmax: a }; }
+  if (S.tail === 'normal') return { name: '|Z|, Z ~ N(0,1)', xr: [1, 8], tail: t => erfc(t / Math.SQRT2), mom: r => Math.exp(r / 2 * Math.LN2 + lgamma((r + 1) / 2)) / Math.sqrt(Math.PI), rmax: Infinity };
+  if (S.tail === 'exp') return { name: 'Exp(1)', xr: [1, 40], tail: t => Math.exp(-t), mom: r => Math.exp(lgamma(r + 1)), rmax: Infinity };
+  return { name: 'standard log-normal', xr: [1, 1e4], tail: t => 0.5 * erfc(Math.log(t) / Math.SQRT2), mom: r => Math.exp(r * r / 2), rmax: Infinity };
+}
+const rCol = r => { const t = clamp(Math.log(r) / Math.log(12), 0, 1), a = [150, 120, 255], b = [62, 230, 200]; return `rgb(${a[0] + (b[0] - a[0]) * t | 0},${a[1] + (b[1] - a[1]) * t | 0},${a[2] + (b[2] - a[2]) * t | 0})`; };
+function draw2() {
+  const M = model(), { ctx, w } = prep('cv2', 470);
+  const box = { x: 70, y: 14, w: w - 70 - 20, h: 470 - 14 - 56 };
+  const P = new Plot(ctx, box, M.xr, [1e-14, 3]);
+  axes(P, 't', 'P(X ≥ t)');
+  const ts = logspace(M.xr[0], M.xr[1], 320);
+  [1, 1.5, 2, 3, 4, 6, 8, 12].filter(r => r < M.rmax).forEach(r => {
+    const ys = ts.map(t => Math.min(1, M.mom(r) / t ** r));
+    line(P, ts, ys, { color: rCol(r), width: 1.2, alpha: .6 });
+    let j = ts.length - 1; while (j > 0 && ys[j] < 3e-14) j--;
+    const yy = P.Y(ys[j]);
+    if (yy > box.y + 10 && yy < box.y + box.h - 6) text(ctx, `r = ${r}`, Math.min(P.X(ts[j]), box.x + box.w) - 4, yy - 8, { align: 'right', color: rCol(r), font: `10.5px ${FONT}` });
+  });
+  const rE = Math.min(M.rmax - 1e-3, 60);
+  line(P, ts, ts.map(t => { let m = 1; for (let r = 0.05; r <= rE; r += 0.05) m = Math.min(m, M.mom(r) / t ** r); return m; }), { color: '#fff', width: 1.4, dash: [5, 4], alpha: .85 });
+  if (S.r < M.rmax) line(P, ts, ts.map(t => Math.min(1, M.mom(S.r) / t ** S.r)), { color: COL.cheb, width: 2.5, glow: 8 });
+  else text(ctx, `E Xʳ = ∞ for r = ${S.r.toFixed(2)} ≥ α: no bound of order r`, box.x + box.w - 10, box.y + 20, { align: 'right', color: '#ff6b81', bg: 'rgba(5,8,20,.85)', font: `600 11.5px ${FONT}` });
+  line(P, ts, ts.map(M.tail), { color: COL.exact, width: 2.8, glow: 10 });
+  legend(P, [
+    { label: `exact tail, ${M.name}`, color: COL.exact, width: 2.8 },
+    { label: `Markov bound, r = ${S.r.toFixed(2)}  (slope −${S.r.toFixed(2)})`, color: COL.cheb, width: 2.5 },
+    { label: 'envelope  inf_r E Xʳ / tʳ', color: '#fff', dash: [5, 4], width: 1.4 }
+  ], box.x + 10, box.y + box.h - 72);
+  let s = `<b>${M.name}</b>: `;
+  if (S.tail === 'pareto') {
+    const a = S.alpha;
+    s += `P(X ≥ t) = t<sup>−${a.toFixed(2)}</sup>, and E|X|<sup>r</sup> &lt; ∞ ⇔ r &lt; ${a.toFixed(2)}. `;
+    s += a <= 1 ? '<span class="c-tail">No mean: the law of large numbers fails.</span>'
+       : a <= 2 ? '<span class="c-tail">Infinite variance: Chebyshev does not apply.</span> The WLLN still holds (Khinchin), with rate O(n<sup>1−r</sup>) for r &lt; α.'
+       : `Finite variance: Chebyshev applies, and the sample mean satisfies P(|X̄ₙ − μ| ≥ ε) = O(n<sup>−r/2</sup>) for every r &lt; α.`;
+  } else s += 'all moments are finite, so Markov lines of every slope exist, and optimising over r gives a tail decaying faster than any power of t.';
+  document.getElementById('ro2').innerHTML = s;
+}
+
+/* ---------- wiring ---------- */
+const $ = id => document.getElementById(id);
+function sync() {
+  $('ctlP').style.display = S.ex === 'bern' ? '' : 'none';
+  $('ctlA').style.display = S.tail === 'pareto' ? '' : 'none';
+  $('aOut').textContent = S.alpha.toFixed(2); $('rOut').textContent = S.r.toFixed(2);
+}
+document.querySelectorAll('#exSeg button').forEach(b => b.onclick = () => { S.ex = b.dataset.ex; document.querySelectorAll('#exSeg button').forEach(x => x.classList.toggle('on', x === b)); sync(); setTimeout(draw1, 0); });
+document.querySelectorAll('#tailSeg button').forEach(b => b.onclick = () => { S.tail = b.dataset.d; document.querySelectorAll('#tailSeg button').forEach(x => x.classList.toggle('on', x === b)); sync(); draw2(); });
+let pT; $('pSl').oninput = e => { S.p = +e.target.value; $('pOut').textContent = S.p.toFixed(2); clearTimeout(pT); pT = setTimeout(draw1, 40); };
+$('aSl').oninput = e => { S.alpha = +e.target.value; sync(); draw2(); };
+$('rSl').oninput = e => { S.r = +e.target.value; sync(); draw2(); };
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { draw1(); draw2(); }, 120); });
+sync(); draw1(); draw2();
+})();
+</script>
+</body>
+</html>
